@@ -32,10 +32,17 @@ const initialProducts = [
   }
 ];
 
+let isConnected = false;
+
 const connectDB = async () => {
+  if (mongoose.connection.readyState >= 1) {
+    return;
+  }
+
   const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/product-db";
   try {
     const conn = await mongoose.connect(uri);
+    isConnected = true;
     console.log(`✅ MongoDB Connected: ${conn.connection.host}:${conn.connection.port}/${conn.connection.name}`);
 
     // Seed initial products if collection is empty
@@ -52,6 +59,7 @@ const connectDB = async () => {
         const fallbackUri = uri.replace("localhost", "127.0.0.1");
         console.log(`Retrying with fallback URI: ${fallbackUri}`);
         const fallbackConn = await mongoose.connect(fallbackUri);
+        isConnected = true;
         console.log(`✅ MongoDB Connected via fallback: ${fallbackConn.connection.host}/${fallbackConn.connection.name}`);
         const count = await Product.countDocuments();
         if (count === 0) {
@@ -63,7 +71,9 @@ const connectDB = async () => {
         console.error(`❌ Fallback MongoDB Connection Error: ${fallbackError.message}`);
       }
     }
-    process.exit(1);
+    if (!process.env.VERCEL) {
+      process.exit(1);
+    }
   }
 };
 

@@ -14,6 +14,16 @@ connectDB();
 
 // ================= MIDDLEWARE =================
 
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error("DB connection error:", err);
+    res.status(500).json({ message: "Database connection failed", error: err.message });
+  }
+});
+
 app.use(cors());
 app.use(express.json());
 
@@ -285,7 +295,11 @@ app.use((req, res) => {
 
 // ================= START SERVER =================
 
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
-  console.log(`Connected to MongoDB database: product-db (localhost:27017)`);
-});
+if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Server running at http://localhost:${port}`);
+    console.log(`Connected to MongoDB database: product-db`);
+  });
+}
+
+module.exports = app;
